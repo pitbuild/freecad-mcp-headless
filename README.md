@@ -141,3 +141,64 @@ pytest -m integration           # needs freecadcmd
 ## License
 
 MIT
+
+## Experimental Code Mode (optional, local Linux pilot)
+
+Install with `pip install -e ".[code-mode]"`, then start a separate stdio server:
+
+```bash
+freecad-mcp-headless --code-mode --allow-path /path/to/trusted/cad
+```
+
+This opt-in interface replaces the usual tools with just **search** and **execute**.
+Without the flag, the regular interface is unchanged. Code Mode always uses the
+read-only CAD policy. No Cloudflare account or cloud execution is involved.
+
+- `search({"query":"measure"})` finds matching names, descriptions and input schemas.
+  An empty query returns all eight permitted operations.
+- `execute` takes a `code` string containing a synchronous JavaScript function body.
+  Use `cad(name, args)` to call a tool. Return JSON data. Example body:
+
+```js
+const document = cad("open_document", {path: "/path/to/trusted/cad/sample.FCStd"}).name;
+try {
+  const m = cad("measure", {document});
+  return {volume_mm3: m.total.volume_mm3, size_mm: m.bbox.size_mm};
+} finally {
+  cad("close_document", {document});
+}
+```
+
+The response contains the returned value under `result` and the internal CAD call count
+under `calls`. The worker persists across calls, but each JS context is new. Use explicit
+document names. This is not transactional: a timeout can leave a document open.
+See [security limits](SECURITY.md) before use.
+
+### Reproduce the comparison
+
+With `freecadcmd` on PATH, install `pip install -e ".[dev,render,code-mode]" tiktoken`.
+Run `pytest -q -m "integration or not integration"` and
+`python examples/benchmark_code_mode.py`. The benchmark creates temporary synthetic
+FCStd files using trusted fixture code and drives both read-only servers over MCP stdio.
+It checks the count, summed volume and bounding box against analytic values on every run.
+Volume sums are appropriate for these disjoint blocks, not necessarily for a feature tree.
+
+Reported times are medians of seven warm workflows after one warm-up, without LLM latency.
+Byte and o200k_base token counts use compact JSON: catalog (name, description, input schema),
+optional full search exchange, and workflow exchanges (tool name, arguments including JS,
+one copy of each decoded result) separately. These are not wire captures or billed tokens.
+Add catalog and discovery for first use; a full search can outweigh the saving on a small part.
+
+### Using both modes together
+
+Register [both stdio servers](examples/hybrid.json) after replacing the example directory
+with a trusted absolute path. Install the code-mode extra as above. The client or agent
+chooses the server per task; there is no automatic routing inside FreeCAD.
+
+- **freecad**: single queries, parameter edits, saves, renders and exports. The example
+  disables arbitrary Python but still allows writes.
+- **freecad-analysis**: read-only multi-step inspections and summaries of saved files.
+
+Each server owns a separate worker. Stay on the same server for unsaved changes.
+To switch, finish saving first and reopen the saved file on the other server; close any
+stale copy there first. Do not silently retry rejected analysis requests on the writable server.

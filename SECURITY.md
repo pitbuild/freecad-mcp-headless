@@ -58,3 +58,18 @@ freecad-mcp-headless --allow-path /srv/cad/in --allow-path /srv/cad/out --no-exe
 
 Open an issue at <https://github.com/pitbuild/freecad-mcp-headless/issues>. Please do not publish a
 working exploit before a fix is available.
+
+## Experimental Code Mode
+
+For trusted local clients and trusted CAD files only. A fresh QuickJS subprocess receives
+JavaScript with a synchronous JSON bridge, not Node.js, shell, Python, file or network APIs.
+The parent allows only freecad_info, open_document, list_documents, close_document,
+inspect_document, measure, bounding_box and parameters. PathGuard still applies.
+Opening and closing documents changes the shared worker session, even in read-only mode.
+
+Limits: 16 KiB source, 32 CAD calls, 256 KiB per CAD result and final JSON result,
+96 MiB child address space and a short JS time budget. FreeCAD runs separately under
+its own per-operation timeout; the JS limits do not bound CAD memory or total workflow time.
+Large inspections can exceed the bridge limit even if the final summary is tiny.
+Process limits are defense in depth, NOT an OS security sandbox. Run under a dedicated
+low-privilege account with OS isolation if required. Do not expose this pilot to the network.
