@@ -157,6 +157,8 @@ class CodeMode:
             raise CodeModeError(f"code execution exceeded {self.timeout:g}s")
         line = proc.stdout.readline(MAX_MESSAGE_BYTES + 1)
         if not line:
+            if proc.wait(timeout=1) == -signal.SIGXCPU:
+                raise CodeModeError(f"code execution exceeded {self.timeout:g}s")
             raise CodeModeError("code-mode subprocess exited without a result")
         if len(line.encode("utf-8")) > MAX_MESSAGE_BYTES:
             raise CodeModeError("code-mode subprocess message is too large")

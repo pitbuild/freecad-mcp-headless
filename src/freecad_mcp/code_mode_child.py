@@ -2,6 +2,7 @@
 
 import json
 import resource
+import signal
 import sys
 
 
@@ -14,7 +15,9 @@ def main():
     memory_bytes = request["memory_bytes"]
     resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
     cpu_seconds = request["cpu_seconds"]
-    resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
+    # Deliver a distinguishable timeout signal before the final SIGKILL fallback.
+    signal.signal(signal.SIGXCPU, signal.SIG_DFL)
+    resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds + 1))
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
     resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
 
