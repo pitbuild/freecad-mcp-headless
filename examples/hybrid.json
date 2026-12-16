@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "freecad": {
+      "command": "freecad-mcp-headless",
+      "args": ["--no-execute", "--allow-path", "/path/to/trusted/cad"]
+    },
+    "freecad-analysis": {
+      "command": "freecad-mcp-headless",
+      "args": ["--code-mode", "--allow-path", "/path/to/trusted/cad"]
+    }
+  }
+}

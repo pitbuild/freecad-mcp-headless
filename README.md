@@ -188,3 +188,17 @@ Byte and o200k_base token counts use compact JSON: catalog (name, description, i
 optional full search exchange, and workflow exchanges (tool name, arguments including JS,
 one copy of each decoded result) separately. These are not wire captures or billed tokens.
 Add catalog and discovery for first use; a full search can outweigh the saving on a small part.
+
+### Using both modes together
+
+Register [both stdio servers](examples/hybrid.json) after replacing the example directory
+with a trusted absolute path. Install the code-mode extra as above. The client or agent
+chooses the server per task; there is no automatic routing inside FreeCAD.
+
+- **freecad**: single queries, parameter edits, saves, renders and exports. The example
+  disables arbitrary Python but still allows writes.
+- **freecad-analysis**: read-only multi-step inspections and summaries of saved files.
+
+Each server owns a separate worker. Stay on the same server for unsaved changes.
+To switch, finish saving first and reopen the saved file on the other server; close any
+stale copy there first. Do not silently retry rejected analysis requests on the writable server.
