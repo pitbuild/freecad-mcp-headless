@@ -3,6 +3,7 @@
 import asyncio
 import json
 import math
+import os
 import sys
 
 import pytest
@@ -31,6 +32,7 @@ plate.cut(hole).exportStep({str(path)!r})
     async def verify():
         params = StdioServerParameters(
             command=sys.executable,
+            env={"FREECADCMD": os.environ["FREECADCMD"]} if "FREECADCMD" in os.environ else None,
             args=["-m", "freecad_mcp", "--code-mode", "--allow-path", str(tmp_path)],
         )
         async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
