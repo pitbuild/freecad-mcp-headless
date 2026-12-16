@@ -25,6 +25,7 @@ dependencies = ["mcp>=1.2,<2"]
 
 [project.optional-dependencies]
 render = ["matplotlib>=3.7"]
+code-mode = ["quickjs-ng>=0.18.0.2,<0.19"]
 dev = ["pytest>=8", "pytest-timeout>=2", "ruff>=0.6"]
 
 [project.scripts]

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Experimental read-only JS Code Mode via --code-mode, with an optional quickjs-ng extra,
+  real STEP integration test and reproducible stdio comparison.
+
 ## 0.1.2 — 2026-11-19
 
 - PNG rendering rewritten as a z-buffered software rasteriser with Gouraud shading.

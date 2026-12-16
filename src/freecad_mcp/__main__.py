@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import logging
 import os
 import sys
 
 from .bridge import FreeCADWorker, WorkerConfig
+from .code_mode import build_code_mode_server
 from .safety import PathGuard
 from .server import FreeCADService, build_server
 
@@ -48,6 +50,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="expose only inspection and measurement tools (no model or output writes)",
     )
     parser.add_argument(
+        "--code-mode",
+        action="store_true",
+        help="expose only schema search and sandboxed JavaScript execution (always read-only)",
+    )
+    parser.add_argument(
         "--no-execute",
         action="store_true",
         help="do not expose the execute_python tool",
@@ -62,6 +69,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.code_mode and importlib.util.find_spec("quickjs") is None:
+        raise SystemExit(
+            "--code-mode requires the optional quickjs dependency; "
+            "install freecad-mcp-headless[code-mode]"
+        )
     logging.basicConfig(
         level=getattr(logging, args.log_level),
         stream=sys.stderr,
@@ -72,9 +84,9 @@ def main(argv: list[str] | None = None) -> int:
     guard = PathGuard(roots, max_bytes=args.max_file_size)
     worker = FreeCADWorker(WorkerConfig(freecadcmd=args.freecadcmd, timeout=args.timeout))
     service = FreeCADService(
-        guard, worker, allow_execute=not args.no_execute, read_only=args.read_only
+        guard, worker, allow_execute=not args.no_execute, read_only=args.read_only or args.code_mode
     )
-    server = build_server(service)
+    server = build_code_mode_server(service) if args.code_mode else build_server(service)
     try:
         server.run("stdio")
     finally:
